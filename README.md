@@ -2,6 +2,10 @@
 
 考核总分 40 分，B 级为 21–30 分。
 
+## 当前工程
+
+- `RemoteControl/`：STM32F103C8T6 遥控接收固件（STM32CubeMX + CMake）。构建、烧录与常见问题见 [RemoteControl/README.md](RemoteControl/README.md)。
+
 ## 考核任务
 
 - [ ] 1. 遥控器对频，单片机解包遥控协议（3分）。
