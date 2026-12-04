@@ -18,11 +18,13 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "tim.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "rc.h"
+#include "led.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -43,7 +45,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+static uint16_t s_led_brightness = 0U;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -86,8 +88,11 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_TIM2_Init();
+  MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-
+  LED_Init();   /* TIM3_CH1 / PA6:1kHz PWM 调光 */
+  RC_Init();    /* TIM2_CH1 / PA0:DS600 CH1 PWM 输入捕获 */
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -97,6 +102,38 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    uint16_t target;
+
+    RC_Update();
+
+    if (RC_IsValid() != 0U)
+    {
+      uint32_t pulse = RC_GetPulseUs();
+
+      if (pulse <= RC_PULSE_MIN_US)
+      {
+        target = 0U;                                  /* 1000us -> 0% */
+      }
+      else if (pulse >= RC_PULSE_MAX_US)
+      {
+        target = LED_BRIGHTNESS_MAX;                  /* 2000us -> 100% */
+      }
+      else
+      {
+        target = (uint16_t)(((pulse - RC_PULSE_MIN_US) * LED_BRIGHTNESS_MAX) /
+                            (RC_PULSE_MAX_US - RC_PULSE_MIN_US));
+      }
+    }
+    else
+    {
+      target = 0U;                                    /* 信号丢失 -> 熄灭 */
+    }
+
+    /* 一阶低通平滑,避免亮度随 50Hz/330Hz 刷新跳变 */
+    s_led_brightness = (uint16_t)(((uint32_t)s_led_brightness * 3U + target) / 4U);
+    LED_SetBrightness(s_led_brightness);
+
+    HAL_Delay(1U);
   }
   /* USER CODE END 3 */
 }

@@ -41,12 +41,31 @@ STM32_Programmer_CLI.exe -c port=SWD -w electrical\RemoteControl\build\Debug\Rem
 
 连接 SWD → 打开 `build/Debug/RemoteControl.elf` → Download → 勾选 Run after programming。
 
+## 遥控解包与 LED 调光（已实现）
+
+HOTRC DS600 标配 F-06A 接收机是 **6 路独立 PWM，每路一根信号线**；当前解包 CH1：
+
+| 信号 | STM32 引脚 | 外设配置 |
+| --- | --- | --- |
+| 接收机 CH1 信号 | PA0（板载 A0） | TIM2_CH1，PWM Input 模式，1µs 计数 |
+| 接收机 GND | GND | 必须与开发板共地 |
+| 接收机 VCC | 5V | F-06A 供电 4~14V |
+| LED（串限流电阻） | PA6 | TIM3_CH1，1kHz PWM 调光 |
+
+- 脉宽映射：**1000µs → 0%**，**1500µs → 50%**，**2000µs → 100%**，超出范围自动钳位。
+- 同时兼容 50Hz（模拟舵机模式）和 330Hz（数字舵机模式）。实测当前接收机为 **330Hz、CH1 中位 1500µs**。
+- 超过 **100ms** 收不到有效帧（接收机断电/失控）判定信号丢失，LED 熄灭（失效保护）。
+- 代码：`Core/Src/rc.c`、`Core/Inc/rc.h`（解包）、`Core/Src/led.c`、`Core/Inc/led.h`（调光），主循环映射位于 `Core/Src/main.c` 的 `USER CODE` 区域。
+- 调试 API：`RC_GetPulseUs()`、`RC_GetOffsetUs()`（相对 1500µs 的微调偏移）、`RC_GetFrameCount()`、`RC_IsValid()`。
+- 若想反向映射（1000µs 最亮），把 `main.c` 中 `target` 改为 `LED_BRIGHTNESS_MAX - target`。
+- 若要解 CH2~CH6：每路需要单独信号线，在 CubeMX 中再配置 5 个输入捕获通道（例如 TIM3_CH2/PA7、TIM4_CH1~CH4/PB6~PB9），解码方式可复用 `rc.c`。
+
 ## 常见问题
 
 | 现象 | 原因与处理 |
 | --- | --- |
 | `ST-LINK error (DEV_CONNECT_ERR)` / 探针固件版本为空 | ST-Link 被占用。停止 CLion 调试，结束任务管理器中的 `ST-LINK_gdbserver.exe` 后重试；同一时间只能有一个工具占用探针。 |
-| 烧录成功但“没有反应” | 当前 `main.c` 只有空的 `while(1)`，PA0 仅配置为 TIM2 输入捕获，没有 LED 等可见输出，属正常现象。可在 `USER CODE BEGIN 3` 中加测试代码验证。 |
+| LED 不亮或亮度不随 CH1 变化 | 检查 PA6→LED 接线与限流电阻、接收机是否上电、CH1 信号是否接到 PA0；可用 SWD 读取 `RC_GetFrameCount()` 确认是否收到帧。 |
 | CLion 代码提示/索引异常 | `File → Reload CMake Project`；不要保留旧的 `cmake-build-*` 目录；确认选中的是 `Debug-STM32` 配置。 |
 | 换电脑后构建失败 | 安装 STM32CubeCLT 并把 `GNU-tools-for-STM32\bin`、`CMake\bin`、`Ninja\bin` 加入 `PATH`，或使用 CLion 自动检测的 STM32 工具链。 |
 
@@ -54,5 +73,6 @@ STM32_Programmer_CLI.exe -c port=SWD -w electrical\RemoteControl\build\Debug\Rem
 
 - MCU：STM32F103C8T6（中容量，64KB Flash / 20KB RAM）
 - 时钟：HSE 8MHz × PLL9 = 72MHz
-- 已生成 GPIO / RCC / SysTick 初始化
-- 业务代码（遥控解包、串口、舵机/电机控制）待添加
+- 已生成 GPIO / RCC / SysTick / TIM2 / TIM3 初始化
+- 已实现 DS600 CH1 PWM 解包 + PA6 LED 调光（含 100ms 信号丢失保护、亮度平滑）
+- 待添加：CH2~CH6 解包、串口调试、舵机/电机控制
