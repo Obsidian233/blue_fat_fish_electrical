@@ -108,20 +108,44 @@ int main(void)
 
     if (RC_IsValid() != 0U)
     {
-      uint32_t pulse = RC_GetPulseUs();
+      uint16_t pulse = RC_GetPulseUs();
 
-      if (pulse <= RC_PULSE_MIN_US)
+      if (RC_IsCalibrated() != 0U)
       {
-        target = 0U;                                  /* 1000us -> 0% */
-      }
-      else if (pulse >= RC_PULSE_MAX_US)
-      {
-        target = LED_BRIGHTNESS_MAX;                  /* 2000us -> 100% */
+        /* 已观测到完整行程:把实测最小~最大脉宽拉伸映射到 0~100% 亮度,
+           这样即使 CH1 微调总行程只有几十 us,也能覆盖整个亮度范围。 */
+        uint16_t lo = RC_GetMinPulseUs();
+        uint16_t hi = RC_GetMaxPulseUs();
+
+        if (pulse <= lo)
+        {
+          target = 0U;
+        }
+        else if (pulse >= hi)
+        {
+          target = LED_BRIGHTNESS_MAX;
+        }
+        else
+        {
+          target = (uint16_t)(((uint32_t)(pulse - lo) * LED_BRIGHTNESS_MAX) / (hi - lo));
+        }
       }
       else
       {
-        target = (uint16_t)(((pulse - RC_PULSE_MIN_US) * LED_BRIGHTNESS_MAX) /
-                            (RC_PULSE_MAX_US - RC_PULSE_MIN_US));
+        /* 尚未走完整个行程:按标准 1000~2000us 映射,避免刚上电无法控制 */
+        if (pulse <= RC_PULSE_MIN_US)
+        {
+          target = 0U;
+        }
+        else if (pulse >= RC_PULSE_MAX_US)
+        {
+          target = LED_BRIGHTNESS_MAX;
+        }
+        else
+        {
+          target = (uint16_t)(((uint32_t)(pulse - RC_PULSE_MIN_US) * LED_BRIGHTNESS_MAX) /
+                              (RC_PULSE_MAX_US - RC_PULSE_MIN_US));
+        }
       }
     }
     else
