@@ -45,7 +45,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-static uint16_t s_led_brightness = 0U;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -102,7 +102,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    uint16_t target;
+    uint16_t brightness = 0U;
 
     RC_Update();
 
@@ -110,52 +110,24 @@ int main(void)
     {
       uint16_t pulse = RC_GetPulseUs();
 
-      if (RC_IsCalibrated() != 0U)
+      /* 固定范围映射:RC_PULSE_MIN_US -> 0%,RC_PULSE_MAX_US -> 100% */
+      if (pulse <= RC_PULSE_MIN_US)
       {
-        /* 已观测到完整行程:把实测最小~最大脉宽拉伸映射到 0~100% 亮度,
-           这样即使 CH1 微调总行程只有几十 us,也能覆盖整个亮度范围。 */
-        uint16_t lo = RC_GetMinPulseUs();
-        uint16_t hi = RC_GetMaxPulseUs();
-
-        if (pulse <= lo)
-        {
-          target = 0U;
-        }
-        else if (pulse >= hi)
-        {
-          target = LED_BRIGHTNESS_MAX;
-        }
-        else
-        {
-          target = (uint16_t)(((uint32_t)(pulse - lo) * LED_BRIGHTNESS_MAX) / (hi - lo));
-        }
+        brightness = 0U;
+      }
+      else if (pulse >= RC_PULSE_MAX_US)
+      {
+        brightness = LED_BRIGHTNESS_MAX;
       }
       else
       {
-        /* 尚未走完整个行程:按标准 1000~2000us 映射,避免刚上电无法控制 */
-        if (pulse <= RC_PULSE_MIN_US)
-        {
-          target = 0U;
-        }
-        else if (pulse >= RC_PULSE_MAX_US)
-        {
-          target = LED_BRIGHTNESS_MAX;
-        }
-        else
-        {
-          target = (uint16_t)(((uint32_t)(pulse - RC_PULSE_MIN_US) * LED_BRIGHTNESS_MAX) /
-                              (RC_PULSE_MAX_US - RC_PULSE_MIN_US));
-        }
+        brightness = (uint16_t)(((uint32_t)(pulse - RC_PULSE_MIN_US) * LED_BRIGHTNESS_MAX) /
+                                (RC_PULSE_MAX_US - RC_PULSE_MIN_US));
       }
     }
-    else
-    {
-      target = 0U;                                    /* 信号丢失 -> 熄灭 */
-    }
 
-    /* 一阶低通平滑,避免亮度随 50Hz/330Hz 刷新跳变 */
-    s_led_brightness = (uint16_t)(((uint32_t)s_led_brightness * 3U + target) / 4U);
-    LED_SetBrightness(s_led_brightness);
+    /* 信号无效(未收到/超时)时 brightness 保持 0,LED 熄灭 */
+    LED_SetBrightness(brightness);
 
     HAL_Delay(1U);
   }
