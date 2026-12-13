@@ -1,0 +1,12 @@
+# CMake 编译输出目录
+build/
+cmake-build-*/
+# CLion 配置缓存
+.idea/
+# 编译生成的中间文件
+*.o
+*.d
+*.elf
+*.hex
+*.bin
+*.map
