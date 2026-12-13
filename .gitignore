@@ -1,3 +1,17 @@
+<<<<<<< HEAD
+# CMake 编译输出目录
+build/
+cmake-build-*/
+# CLion 配置缓存
+.idea/
+# 编译生成的中间文件
+*.o
+*.d
+*.elf
+*.hex
+*.bin
+*.map
+=======
 # ============================================================
 # Blue Fat Fish Robot / ROBOMINI 2027 团队仓库
 # 只跟踪源码、文档、图纸与必要的小体积素材。
@@ -133,3 +147,4 @@ media/**/*.part
 *.pfx
 secrets.*
 credentials*
+>>>>>>> 55e22b01cfa41ca2fd6f76c22819a1746bc619dc
