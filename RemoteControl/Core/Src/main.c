@@ -24,7 +24,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "rc.h"
-#include "led.h"
+#include "motor.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -91,8 +91,8 @@ int main(void)
   MX_TIM2_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-  LED_Init();   /* TIM3_CH1 / PA6:1kHz PWM 调光 */
   RC_Init();    /* TIM2_CH1 / PA0:DS600 CH1 PWM 输入捕获 */
+  Motor_Init(); /* TIM3_CH1/CH2:PA6/PA7 BTS7960 PWM;TIM4:PB6/PB7 编码器 */
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -102,32 +102,8 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    uint16_t brightness = 0U;
-
     RC_Update();
-
-    if (RC_IsValid() != 0U)
-    {
-      uint16_t pulse = RC_GetPulseUs();
-
-      /* 固定范围映射:RC_PULSE_MIN_US -> 0%,RC_PULSE_MAX_US -> 100% */
-      if (pulse <= RC_PULSE_MIN_US)
-      {
-        brightness = 0U;
-      }
-      else if (pulse >= RC_PULSE_MAX_US)
-      {
-        brightness = LED_BRIGHTNESS_MAX;
-      }
-      else
-      {
-        brightness = (uint16_t)(((uint32_t)(pulse - RC_PULSE_MIN_US) * LED_BRIGHTNESS_MAX) /
-                                (RC_PULSE_MAX_US - RC_PULSE_MIN_US));
-      }
-    }
-
-    /* 信号无效(未收到/超时)时 brightness 保持 0,LED 熄灭 */
-    LED_SetBrightness(brightness);
+    Motor_Update();
 
     HAL_Delay(1U);
   }

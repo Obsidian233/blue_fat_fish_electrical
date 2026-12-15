@@ -16,12 +16,11 @@ extern "C" {
 
 #include <stdint.h>
 
-/* 固定的亮度映射范围(实测 CH1 微调行程)。
-   1000us 是标准舵机全行程,但 DS600 的微调按键行程只有几十 us,
-   所以这里直接用实测值:1380us -> 0%,1440us -> 100%。
-   换遥控器或改微调范围时,只改这两个宏即可。 */
-#define RC_PULSE_MIN_US     1380U
-#define RC_PULSE_MAX_US     1440U
+/* CH1 标准舵机 PWM 范围:1000us ~ 1500us(中位) ~ 2000us。
+   电机闭环时:1000us = 反向满速,1500us = 停止,2000us = 正向满速。 */
+#define RC_PULSE_MIN_US     1000U
+#define RC_PULSE_CENTER_US  1500U
+#define RC_PULSE_MAX_US     2000U
 
 /* 超过该时间没有收到有效帧,判定信号丢失 */
 #define RC_TIMEOUT_MS       100U
