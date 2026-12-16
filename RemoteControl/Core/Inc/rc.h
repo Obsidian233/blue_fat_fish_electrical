@@ -1,10 +1,15 @@
 /**
   ******************************************************************************
   * @file    rc.h
-  * @brief   HOTRC DS600 / F-06A 接收机 CH1 PWM 解包接口(固定范围映射)
+  * @brief   HOTRC DS600 / F-06A 两路 PWM 输入接口
   *
-  * 接线:接收机 CH1 信号 -> PA0(TIM2_CH1),接收机 GND -> 开发板 GND。
-  * TIM2 配置为 PWM Input 模式,计数时钟 1MHz,1 tick = 1us。
+  * 接线:
+  *   接收机 CH1 信号 -> PA0 (TIM2_CH1)
+  *   接收机 CH2 信号 -> PA1 (TIM2_CH2)
+  *   接收机 GND      -> 开发板 GND
+  *
+  * TIM2: 1MHz 计数, 两路 Input Capture Direct, 中断中切换上升/下降沿极性,
+  *       分别测量高电平脉宽。
   ******************************************************************************
   */
 #ifndef __RC_H__
@@ -15,33 +20,21 @@ extern "C" {
 #endif
 
 #include <stdint.h>
+#include "app_config.h"
 
-/* CH1 标准舵机 PWM 范围:1000us ~ 1500us(中位) ~ 2000us。
-   电机闭环时:1000us = 反向满速,1500us = 停止,2000us = 正向满速。 */
-#define RC_PULSE_MIN_US     1000U
-#define RC_PULSE_CENTER_US  1500U
-#define RC_PULSE_MAX_US     2000U
+void     RC_Init(void);
+void     RC_Update(void);
 
-/* 超过该时间没有收到有效帧,判定信号丢失 */
-#define RC_TIMEOUT_MS       100U
-
-/* 初始化并启动 TIM2 CH1/CH2 的 PWM 输入捕获 */
-void RC_Init(void);
-
-/* 主循环周期调用:只负责信号超时处理 */
-void RC_Update(void);
-
-/* 最近一次高电平脉宽(us);无效时返回 0 */
-uint16_t RC_GetPulseUs(void);
-
-/* 最近一次的 PWM 周期(us),可用于判断 50Hz / 330Hz 模式 */
-uint16_t RC_GetPeriodUs(void);
-
-/* 信号是否有效(已收到有效帧且未超时) */
-uint8_t RC_IsValid(void);
-
-/* 累计收到的有效帧数,可用于调试/确认接收机是否在输出 */
-uint32_t RC_GetFrameCount(void);
+/* 返回最近一次高电平脉宽(us); 无效时返回 0 */
+uint16_t RC_GetPulseUs(uint8_t ch);
+/* 返回 PWM 周期(us) */
+uint16_t RC_GetPeriodUs(uint8_t ch);
+/* 返回标准化值 -1000 ~ +1000, 中位 0, 带死区 */
+int16_t  RC_GetValue(uint8_t ch);
+/* 信号是否有效 */
+uint8_t  RC_IsValid(uint8_t ch);
+/* 累计有效帧数 */
+uint32_t RC_GetFrameCount(uint8_t ch);
 
 #ifdef __cplusplus
 }

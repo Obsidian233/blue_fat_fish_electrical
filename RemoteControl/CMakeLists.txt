@@ -46,7 +46,11 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/rc.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/motor.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/encoder.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/pid.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/motor_output.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/chassis.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/app_main.c
 )
 
 # Add include paths

@@ -23,8 +23,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "rc.h"
-#include "motor.h"
+#include "app_main.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -91,9 +90,9 @@ int main(void)
   MX_TIM2_Init();
   MX_TIM3_Init();
   MX_TIM4_Init();
+  MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
-  RC_Init();    /* TIM2_CH1 / PA0:DS600 CH1 PWM 输入捕获 */
-  Motor_Init(); /* TIM3_CH1/CH2:PA6/PA7 BTS7960 PWM;TIM4:PB6/PB7 编码器 */
+  App_Init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -103,8 +102,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    RC_Update();
-    Motor_Update();
+    App_Loop();
 
     HAL_Delay(1U);
   }
