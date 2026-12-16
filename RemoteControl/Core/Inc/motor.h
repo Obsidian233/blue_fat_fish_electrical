@@ -38,14 +38,18 @@ extern "C" {
 /* PWM 满量程:ARR=999 */
 #define MOTOR_PWM_MAX            999
 
-/* PI 参数:输出=PWM,误差=counts/10ms。先调 Kp,再加 Ki。 */
+/* PI 参数:输出=PWM,误差=counts/10ms。积分项直接以 PWM 为单位,
+   限幅到整个 PWM 范围,避免稳态需要积分但积分被限幅导致掉速。 */
 #define MOTOR_KP                 8
 #define MOTOR_KI                 1
-#define MOTOR_INTEGRAL_DIV       16
-#define MOTOR_INTEGRAL_LIMIT     2000
+#define MOTOR_INTEGRAL_LIMIT     MOTOR_PWM_MAX
+
+/* 编码器无信号保护:目标不为 0 但连续这么久没有计数变化,认为编码器故障并停机 */
+#define MOTOR_ENCODER_FAULT_MS   500U
+#define MOTOR_ENCODER_FAULT_TICKS (MOTOR_ENCODER_FAULT_MS / MOTOR_CTRL_PERIOD_MS)
 
 /* 若电机正转时编码器读数为负,把这里改成 -1 */
-#define MOTOR_ENCODER_SIGN       1
+#define MOTOR_ENCODER_SIGN       -1
 
 void Motor_Init(void);
 
