@@ -80,13 +80,18 @@ void Chassis_Update(void)
     s_speed[i] = speed;
     s_target[i] = (int16_t)target;
 
-    /* 编码器故障保护: 有目标但 500ms 无计数 -> 该侧停机 */
+    /* 目标为 0 时直接停止并清 PI 积分,避免摇杆回中后残留占空比 */
     if (target == 0)
     {
+      PID_Reset(&s_pid[i]);
       s_fault_ticks[i] = 0U;
       s_fault[i] = 0U;
+      MotorOut_SetDuty((motor_side_t)i, 0);
+      continue;
     }
-    else if (speed == 0)
+
+    /* 编码器故障保护: 有目标但 500ms 无计数 -> 该侧停机 */
+    if (speed == 0)
     {
       if (s_fault_ticks[i] < MOTOR_ENCODER_FAULT_TICKS)
       {
