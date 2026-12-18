@@ -46,7 +46,7 @@
 /* USER CODE BEGIN PV */
 #define MOTOR_PWM_MAX      999
 #define CTRL_PERIOD_MS     10
-#define TARGET_SPEED       4  // 目标速度：脉冲数/10ms，先设100测试
+#define TARGET_SPEED       30  // 目标速度：脉冲数/10ms，先设100测试
 
 #define LEFT_KP            100.0f
 #define LEFT_KI            5.0f
