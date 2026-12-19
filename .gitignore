@@ -7,3 +7,19 @@ cmake-build-*/
 *.hex
 *.bin
 *.map
+
+# 演示视频不上传
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# Keil/MDK 编译输出
+*.axf
+*.dep
+*.lnp
+*.sct
+*.lst
+*.htm
+*.uvguix.*
+**/MDK-ARM/USART1_DMA_Echo/
