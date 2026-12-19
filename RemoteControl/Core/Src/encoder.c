@@ -15,6 +15,8 @@ typedef struct
   int32_t  position;
 } encoder_state_t;
 
+uint32_t c;
+
 static encoder_state_t s_enc[MOTOR_SIDE_COUNT];
 
 static void encoder_clear(void)
@@ -43,12 +45,20 @@ void Encoder_Init(void)
   {
     Error_Handler();
   }
+
+  /* 强制编码器输入为内部上拉,避免开漏输出被下拉 */
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8 | GPIO_PIN_9, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6 | GPIO_PIN_7, GPIO_PIN_SET);
+
   encoder_clear();
 }
 
 void Encoder_Update(void)
 {
   uint16_t cnt_left = (uint16_t)__HAL_TIM_GET_COUNTER(&htim4);
+
+  c = (uint32_t)__HAL_TIM_GET_COUNTER(&htim1);
+
   uint16_t cnt_right = (uint16_t)__HAL_TIM_GET_COUNTER(&htim1);
   int16_t d_left = (int16_t)(cnt_left - s_enc[MOTOR_SIDE_LEFT].last_cnt);
   int16_t d_right = (int16_t)(cnt_right - s_enc[MOTOR_SIDE_RIGHT].last_cnt);
